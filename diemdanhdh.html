@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Điểm Danh GPS</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 35px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); text-align: center; width: 350px; }
+        input { width: 100%; padding: 15px; margin-bottom: 20px; border: 2px solid #eee; border-radius: 12px; font-size: 16px; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background: #ff4b2b; color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #ff416c; }
+        button:disabled { background: #ccc; }
+        #status { margin-top: 20px; font-weight: bold; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2 style="color: #333;">📍 ĐIỂM DANH GPS</h2>
+        <input type="text" id="nameInput" placeholder="Nhập họ và tên...">
+        <button id="submitBtn">XÁC NHẬN ĐIỂM DANH</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        const btn = document.getElementById('submitBtn');
+        const status = document.getElementById('status');
+        
+        btn.onclick = function() {
+            const nameVal = document.getElementById('nameInput').value.trim();
+            if (!nameVal) return alert("Vui lòng nhập tên!");
+
+            btn.disabled = true;
+            status.innerText = "⏳ Đang gửi dữ liệu...";
+            status.style.color = "blue";
+
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const loc = pos.coords.latitude + "," + pos.coords.longitude;
+                const device = navigator.userAgent;
+
+                // URL Flow mới nhất của bạn
+                const flowURL = "https://defaulta27b01cfd03e440ba8c44201fbd9fa.c4.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/a4835e2c269a45f3aaa52d310c67f0ac/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=J14eNE9n2NeagL0TyDAWOl54l76VBdpouGX4nfmX02I";
+
+                fetch(flowURL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        "name": nameVal,      // Khớp với trường 'name' trong Schema
+                        "location": loc,     // Khớp với trường 'location' trong Schema
+                        "device": device      // Khớp với trường 'device' trong Schema
+                    })
+                })
+                .then(res => {
+                    if (res.ok) {
+                        status.innerText = "✅ THÀNH CÔNG!";
+                        status.style.color = "green";
+                        document.getElementById('nameInput').value = "";
+                    } else {
+                        status.innerText = "❌ LỖI: Schema không khớp.";
+                        status.style.color = "red";
+                    }
+                })
+                .catch(() => {
+                    status.innerText = "❌ LỖI KẾT NỐI.";
+                    status.style.color = "red";
+                })
+                .finally(() => { btn.disabled = false; });
+            }, () => {
+                status.innerText = "❌ LỖI: Hãy bật GPS!";
+                status.style.color = "red";
+                btn.disabled = false;
+            });
+        };
+    </script>
+</body>
+</html>
